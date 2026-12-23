@@ -4,7 +4,7 @@ import { Article } from "@/components/Article";
 import { CountView } from "@/components/CountView";
 import { postPath } from "@/lib/cards";
 import { mediaUrl } from "@/lib/env";
-import { getMovedPost, getPost, getRelated } from "@/lib/public-data";
+import { getAds, getMovedPost, getPost, getRelated, getSettings } from "@/lib/public-data";
 
 export const revalidate = 30;
 export const generateStaticParams = () => []; // Cada noticia se genera con su primera visita y queda en caché.
@@ -30,5 +30,6 @@ export default async function Page({ params }: Props) {
     notFound();
   }
   if (post.categories.slug !== category) permanentRedirect(postPath(post));
-  return <><Article post={post} related={await getRelated(post)} /><CountView id={post.id} /></>;
+  const [related, ads, { newsletter }] = await Promise.all([getRelated(post), getAds(), getSettings()]);
+  return <><Article post={post} related={related} ads={ads} newsletter={newsletter} /><CountView id={post.id} /></>;
 }

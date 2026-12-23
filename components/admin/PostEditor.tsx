@@ -87,6 +87,7 @@ export function PostEditor({ post, categories, isEditor, readOnly }: Props) {
           <label>Fecha de publicación<input type="datetime-local" name="published_at" value={when} onChange={(e) => setWhen(e.target.value)} /><small>Hora de Bogotá. Vacía: se publica de inmediato. Futura: queda programada.</small></label>
           <label className="tick"><input type="checkbox" name="is_breaking" defaultChecked={post?.is_breaking} />Marcar como última hora</label>
           <label className="tick"><input type="checkbox" name="is_featured" defaultChecked={post?.is_featured} />Destacar en el carrusel del Home</label>
+          <label>Patrocinador<input name="sponsor" maxLength={120} defaultValue={post?.sponsor} /><small>Solo si es contenido pagado. La noticia queda marcada como patrocinada en todo el sitio.</small></label>
           <label>Frase de Cami<textarea name="cami_quote" rows={2} maxLength={240} defaultValue={post?.cami_quote} /><small>La noticia más reciente con frase ocupa “La nota del día”, firmada por Cami. Solo con una frase que Cami haya aprobado.</small></label>
         </>}
         <details><summary>Dirección y Google</summary>

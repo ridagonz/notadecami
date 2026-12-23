@@ -29,13 +29,14 @@ export const PAGES: Record<string, Page> = {
   privacidad: { title: "Política de privacidad", description: "Qué datos recoge este sitio y para qué.", html: `
 <p>Vigente desde <strong>[COMPLETAR: fecha]</strong>. Responsable: ${DATA_OWNER}.</p>
 <h2>Datos que entregas</h2><p>En el formulario "Envíale una nota a Cami" recibimos tu nombre, tu correo o celular, tu mensaje y el archivo que adjuntes. Los usamos para revisar la historia y contactarte sobre ella. No se publican sin tu autorización.</p>
+<p>Si te suscribes al boletín guardamos tu correo, la fecha, la página desde la que te suscribiste y el texto de la autorización. Lo usamos solo para enviártelo. Cada correo incluye un enlace para darte de baja.</p>
 <h2>Datos que se generan al visitar</h2><p>Para calcular lo más leído y frenar envíos abusivos, transformamos tu dirección IP en un código que no permite leerla. El de las visitas cambia cada día. No guardamos la dirección IP en nuestra base de datos.</p>
-<h2>Cookies y terceros</h2><p>Este sitio no usa cookies de publicidad. El panel del equipo usa una cookie para mantener la sesión. Los videos de Instagram y TikTok se cargan solo cuando los reproduces; desde ese momento se aplican las políticas de esas redes.</p>
+<h2>Cookies y terceros</h2><p>Este sitio no usa cookies de publicidad: los anuncios son imágenes propias que enlazan al anunciante. El panel del equipo usa una cookie para mantener la sesión. Los videos de Instagram y TikTok se cargan solo cuando los reproduces; desde ese momento se aplican las políticas de esas redes.</p>
 <h2>Conservación</h2><p><strong>[COMPLETAR: cuánto tiempo se guardan las notas recibidas.]</strong></p>
 <p>Para ejercer tus derechos, consulta <a href="/tratamiento-de-datos">Tratamiento de datos personales</a>.</p>` },
   "tratamiento-de-datos": { title: "Tratamiento de datos personales", description: "Tus derechos según la Ley 1581 de 2012.", html: `
 <p>Esta política aplica la Ley 1581 de 2012 y sus normas reglamentarias. Responsable del tratamiento: ${DATA_OWNER}. Contacto: ${EMAIL}.</p>
-<h2>Finalidad</h2><p>Recibir historias, verificar la información y contactar a quien la envía.</p>
+<h2>Finalidad</h2><p>Recibir historias, verificar la información y contactar a quien la envía. Enviar el boletín a quien se suscribe.</p>
 <h2>Tus derechos</h2><ul><li>Conocer, actualizar y rectificar tus datos.</li><li>Pedir prueba de la autorización que diste.</li><li>Saber cómo se han usado.</li><li>Revocar la autorización o pedir que se eliminen, cuando no exista un deber legal de conservarlos.</li><li>Presentar quejas ante la Superintendencia de Industria y Comercio.</li><li>Consultar tus datos de forma gratuita.</li></ul>
 <h2>Cómo ejercerlos</h2><p>Escribe a ${EMAIL} con tu nombre, el dato de contacto que usaste y tu solicitud. Las consultas se responden en máximo 10 días hábiles y los reclamos en máximo 15 días hábiles, con las prórrogas que permite la ley.</p>
 <p>Vigente desde <strong>[COMPLETAR: fecha]</strong>.</p>` },

@@ -2,11 +2,11 @@ export type SceneName = "andes" | "costa" | "cable" | "estadio" | "mercado" | "m
 export type Card = {
   id: string; title: string; slug: string; dek: string; published_at: string;
   cover_path: string | null; cover_alt: string; demo_scene: string | null;
-  department: string; city: string; video_url: string; cami_quote: string;
+  department: string; city: string; video_url: string; cami_quote: string; sponsor: string;
   categories: { name: string; slug: string };
 };
 export type MenuItem = { name: string; slug: string };
-export const CARD_FIELDS = "id, title, slug, dek, published_at, cover_path, cover_alt, demo_scene, department, city, video_url, cami_quote, categories!inner (name, slug)";
+export const CARD_FIELDS = "id, title, slug, dek, published_at, cover_path, cover_alt, demo_scene, department, city, video_url, cami_quote, sponsor, categories!inner (name, slug)";
 export const postPath = (p: Pick<Card, "slug" | "categories">) => `/${p.categories.slug}/${p.slug}`;
 
 const BY_CATEGORY: Record<string, SceneName> = { politica: "capitolio", economia: "mercado", colombia: "andes", caribe: "costa", bogota: "ciudad", internacional: "mundo", deportes: "estadio" };

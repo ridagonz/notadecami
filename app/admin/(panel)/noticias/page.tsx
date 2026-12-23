@@ -16,7 +16,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const page = Math.max(1, Number.parseInt(pagina) || 1);
   const db = await userClient();
   const now = new Date().toISOString();
-  let query = db.from("posts").select("id, title, status, published_at, deleted_at, updated_at, is_breaking, is_featured, byline, categories (name)", { count: "exact" });
+  let query = db.from("posts").select("id, title, status, published_at, deleted_at, updated_at, is_breaking, is_featured, sponsor, byline, categories (name)", { count: "exact" });
   query = estado === "trash" ? query.not("deleted_at", "is", null) : query.is("deleted_at", null);
   if (estado === "scheduled") query = query.eq("status", "published").gt("published_at", now);
   else if (estado === "published") query = query.eq("status", "published").lte("published_at", now);
@@ -24,7 +24,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   if (q) query = query.ilike("title", `%${q.replace(/[\\%_]/g, "\\$&")}%`);
   if (/^[0-9a-f-]{36}$/.test(categoria)) query = query.eq("category_id", categoria);
   const [{ data, count, error }, { data: categories }] = await Promise.all([
-    query.order("updated_at", { ascending: false }).range((page - 1) * SIZE, page * SIZE - 1),
+    (estado === "scheduled" ? query.order("published_at") : query.order("updated_at", { ascending: false })).range((page - 1) * SIZE, page * SIZE - 1),
     db.from("categories").select("*").order("position").returns<Category[]>(),
   ]);
   const link = (change: Record<string, string>) => `/admin/noticias?${new URLSearchParams(Object.entries({ estado, q, categoria, ...change }).filter(([, v]) => v))}`;
@@ -42,7 +42,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     {error ? <p className="error">No se pudo cargar la lista. Recarga la página.</p> : data!.length === 0 ? <p>No hay noticias con estos filtros.</p> : (
       <ul className="rows">{data!.map((p) => (
         <li key={p.id}>
-          <div><Link href={`/admin/noticias/${p.id}`}>{p.title}</Link><small>{(p.categories as unknown as { name: string }).name}, {p.byline}{p.is_breaking && <b className="tag red">Última hora</b>}{p.is_featured && <b className="tag amber">Destacada</b>}</small></div>
+          <div><Link href={`/admin/noticias/${p.id}`}>{p.title}</Link><small>{(p.categories as unknown as { name: string }).name}, {p.byline}{p.is_breaking && <b className="tag red">Última hora</b>}{p.is_featured && <b className="tag amber">Destacada</b>}{p.sponsor && <b className="tag amber">Patrocinada</b>}</small></div>
           <span className={`tag s-${p.deleted_at ? "trash" : p.status}`}>{statusLabel(p)}</span>
           <time>{p.status === "published" ? dateTime(p.published_at) : dateTime(p.updated_at)}</time>
           {p.deleted_at && <div className="inline">

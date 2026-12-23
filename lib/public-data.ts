@@ -2,7 +2,8 @@ import "server-only";
 import { cache } from "react";
 import { CARD_FIELDS, type Card, type MenuItem } from "./cards";
 import { isConfigured } from "./env";
-import { pickFeatured } from "./home";
+import { categoryOf, pickFeatured, readBlocks, sortFeatured, type HomeBlock } from "./home";
+import type { Ad } from "./pauta";
 import type { PostRow } from "./posts";
 import { publicClient } from "./supabase/public";
 import { serviceClient } from "./supabase/server";
@@ -42,27 +43,44 @@ async function getMostRead(): Promise<Card[]> {
   return ranking.flatMap((r) => found.find((p) => p.id === r.post_id) ?? []);
 }
 
-export async function getHome() {
+export type HomeSettings = { blocks: HomeBlock[]; carousel: string[]; noteCategory: string; newsletter: boolean };
+export const getSettings = cache(async (): Promise<HomeSettings> => {
+  if (!isConfigured) return { blocks: readBlocks([], []), carousel: [], noteCategory: "colombia", newsletter: false };
+  const [settings, { menu }] = await Promise.all([
+    publicClient().from("site_settings").select("home_blocks, carousel, newsletter_active, categories (slug)").single(),
+    getSite(),
+  ]);
+  const row = must(settings) as unknown as { home_blocks: unknown; carousel: string[]; newsletter_active: boolean; categories: { slug: string } | null };
+  return { blocks: readBlocks(row.home_blocks, menu), carousel: row.carousel, noteCategory: row.categories?.slug ?? "colombia", newsletter: row.newsletter_active };
+});
+
+/** Pauta vigente de todo el sitio. Si falla, la página sale sin anuncios. */
+export const getAds = cache(async (): Promise<Ad[]> => {
+  if (!isConfigured) return [];
+  const { data, error } = await publicClient().from("ads").select("*").order("created_at").returns<Ad[]>();
+  if (error) console.error("pauta", error.message);
+  return data ?? [];
+});
+
+export async function getHome({ blocks, carousel: order, noteCategory }: Pick<HomeSettings, "blocks" | "carousel" | "noteCategory">) {
   if (!isConfigured) return null;
-  const names = ["colombia", "politica", "economia", "internacional", "deportes", "resumen-semanal"];
-  const [latest, featured, quoted, videos, mostRead, caribe, ...lists] = await Promise.all([
+  const shown = blocks.filter((b) => b.active && categoryOf(b.id));
+  const [latest, featured, quoted, videos, mostRead, fallback, lists] = await Promise.all([
     getList({ size: 12 }),
-    cards().eq("is_featured", true).limit(5).returns<Card[]>().then(must),
+    cards().eq("is_featured", true).limit(30).returns<Card[]>().then(must),
     cards().neq("cami_quote", "").limit(1).returns<Card[]>().then(must),
     cards().neq("video_url", "").limit(1).returns<Card[]>().then(must),
     getMostRead(),
-    getList({ category: "caribe", size: 24 }),
-    ...names.map((category) => getList({ category, size: 8 })),
+    getList({ category: noteCategory, size: 8 }),
+    Promise.all(shown.map((b) => getList({ category: categoryOf(b.id)!, size: b.look === "regiones" ? 24 : 8 }))),
   ]);
-  const carousel = pickFeatured(latest as Card[], featured as Card[]);
-  // Sin frase de Cami, el bloque muestra la noticia más reciente de Colombia y no lleva su firma.
-  const note: Card | undefined = (quoted as Card[])[0] ?? (lists[0] as Card[]).find((p) => !carousel.includes(p)) ?? (lists[0] as Card[])[0];
-  const used = new Set([...carousel, note].map((p) => p?.id));
-  const sections = Object.fromEntries(names.map((name, i) => {
-    const all = lists[i] as Card[];
-    return [name, [...all.filter((p) => !used.has(p.id)), ...all.filter((p) => used.has(p.id))]];
-  }));
-  return { latest, carousel, note, video: (videos as Card[])[0], mostRead, caribe, sections };
+  const carousel = pickFeatured(latest, sortFeatured(featured, order));
+  const inCarousel = new Set(carousel.map((p) => p.id));
+  // Sin frase de Cami, el bloque muestra la noticia más reciente de la categoría elegida y no lleva su firma.
+  const note: Card | undefined = quoted[0] ?? fallback.find((p) => !inCarousel.has(p.id)) ?? fallback[0];
+  const used = new Set([...inCarousel, note?.id]);
+  const sections = Object.fromEntries(shown.map((b, i) => [b.id, b.look === "regiones" ? lists[i] : [...lists[i].filter((p) => !used.has(p.id)), ...lists[i].filter((p) => used.has(p.id))]]));
+  return { latest, carousel, note, video: videos[0] as Card | undefined, mostRead, sections };
 }
 
 export const getCategory = cache(async (slug: string) => {

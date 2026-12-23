@@ -202,6 +202,7 @@ footer .logo img { width: 92px; height: 92px; border-width: 3px; }
 
 /* Video: la portada 9:16 se muestra completa, porque trae su titular dentro de la imagen. */
 .video { background: var(--night); }
+.video > img, .video .player { max-width: 440px; margin-inline: auto; }
 .video img { width: 100%; height: auto; aspect-ratio: 720 / 1243; }
 .video-foot { flex: 1; display: flex; flex-direction: column; justify-content: space-between; padding: 12px; }
 .video-foot .button { padding: 0 12px; text-align: center; }
@@ -227,7 +228,7 @@ select, .fields input:not([type=checkbox]), textarea { color: var(--ink); backgr
 .button:hover { background: var(--white); text-decoration: none; }
 .follow .button { margin-top: 16px; }
 
-/* Entretenimiento */
+/* Tarjeta partida */
 .split .scene { height: 220px; }
 .split .pad { flex: 1; display: flex; flex-direction: column; }
 @media (min-width: 640px) { .split { flex-direction: row; } .split > .scene { flex: 1 1 0px; width: 0; height: 0; min-height: 100%; } .split .pad { flex: 1.15 1 0px; min-width: 0; } }
@@ -321,3 +322,29 @@ main { padding-bottom: 56px; } main .bento { padding-bottom: 0; }
 .progress { position: fixed; inset: 0 0 auto; height: 4px; z-index: 40; background: var(--brand-2); transform-origin: 0 50%; transform: scaleX(0); }
 @supports (animation-timeline: scroll()) { .progress { animation: read linear both; animation-timeline: scroll(root); } }
 @keyframes read { to { transform: scaleX(1); } }
+
+/* ── Publicidad ── Superficie sólida y etiqueta visible: no se confunde con una noticia. */
+.pauta { background: var(--surface); color: var(--ink); border-radius: 14px; padding: 6px 12px 12px; width: 100%; }
+.pauta > p { font-size: 14px; line-height: 22px; font-weight: 600; margin-bottom: 4px; }
+.pauta :focus-visible { outline-color: var(--brand-1); }
+.pauta img { width: 100%; height: auto; border-radius: 6px; }
+.pauta.top { margin-block: 20px; }
+.card.banner { min-height: 0; border-radius: 14px; }
+.pauta.inside { background: var(--soft); margin: 32px 0; }
+.body { position: relative; } .side-slot { display: none; }
+@media (min-width: 1340px) {
+  .body[data-side] { min-height: var(--side); }
+  .side-slot { display: block; position: absolute; left: calc(100% + 16px); top: 0; bottom: 0; width: 316px; }
+  .side-slot .pauta { position: sticky; top: 80px; background: var(--soft); padding-inline: 8px; }
+}
+.paid { display: inline-block; vertical-align: middle; font-family: var(--font-archivo), sans-serif; font-size: 14px; line-height: 20px; font-weight: 700; font-stretch: 86%; text-transform: none; letter-spacing: 0; padding: 1px 8px; border-radius: 5px; background: var(--surface); color: var(--ink); border: 1px solid var(--ink); }
+.paid-note { background: var(--soft); border-radius: 10px; padding: 10px 14px; margin: 14px 0 4px; font-size: 16px; }
+
+/* ── Boletín ── */
+#boletin { min-height: 0; }
+.join { display: grid; gap: 18px; } .card .join h2 { font-size: clamp(28px, 3vw, 40px); line-height: 1.02; margin-bottom: 8px; }
+@media (min-width: 800px) { .join { grid-template-columns: 5fr 7fr; gap: 48px; padding: 6px 14px; } .join .fields { grid-template-columns: 1fr auto; align-items: end; } }
+.amber .button { background: var(--ink); color: var(--white); } .amber .button:hover { background: var(--brand-1); }
+.amber .check input { accent-color: var(--brand-1); }
+.article-join { margin-top: 20px; min-height: 0; }
+.prose [role=alert]:empty { display: none; } .prose form .button { margin-top: 14px; }

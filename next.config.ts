@@ -16,6 +16,8 @@ const config: NextConfig = {
       { key: "X-Frame-Options", value: "DENY" },
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
     ] },
+    // El editor de la portada la muestra dentro del panel.
+    { source: "/vista-previa/portada", headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }] },
     { source: "/admin/:path*", headers: [
       { key: "X-Robots-Tag", value: "noindex, nofollow" },
       { key: "Referrer-Policy", value: "no-referrer" },

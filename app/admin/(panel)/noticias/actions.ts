@@ -52,7 +52,7 @@ export async function savePost(form: FormData): Promise<SaveResult> {
     correction: text("correction", 2000), seo_title: text("seo_title", 120), seo_description: text("seo_description", 300),
     department: text("department", 60), city: text("city", 60),
     ...(staff.isEditor && {
-      is_breaking: form.get("is_breaking") === "on", is_featured: form.get("is_featured") === "on", cami_quote: text("cami_quote", 240),
+      is_breaking: form.get("is_breaking") === "on", is_featured: form.get("is_featured") === "on", cami_quote: text("cami_quote", 240), sponsor: text("sponsor", 120),
       published_at: status === "published" ? date ?? (current?.status === "published" ? current.published_at : new Date().toISOString()) : status === "archived" ? current?.published_at ?? null : date,
     }),
   };

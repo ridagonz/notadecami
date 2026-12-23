@@ -1,9 +1,11 @@
 "use server";
 import { createHmac, randomUUID } from "node:crypto";
 import { headers } from "next/headers";
-import { isConfigured } from "@/lib/env";
+import { after } from "next/server";
+import { deliverEvents, emit } from "@/lib/avisos";
+import { isConfigured, SITE_URL } from "@/lib/env";
 import { serviceClient } from "@/lib/supabase/server";
-import { CONSENT_TEXT } from "@/lib/consent";
+import { CONSENT_TEXT, NEWSLETTER_CONSENT } from "@/lib/consent";
 
 const SIGNATURES: [string, string, (b: Buffer) => boolean][] = [
   ["image/jpeg", "jpg", (b) => b.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))],
@@ -36,9 +38,7 @@ export async function sendTip(form: FormData): Promise<{ ok: boolean; message: s
   }
 
   const db = serviceClient();
-  const h = await headers();
-  const ip = h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",")[0].trim() ?? "sin-ip";
-  const sender_hash = createHmac("sha256", process.env.SUPABASE_SECRET_KEY).update(ip).digest("hex");
+  const sender_hash = await senderHash();
   const { count, error: countError } = await db.from("tips").select("id", { count: "exact", head: true })
     .eq("sender_hash", sender_hash).gte("created_at", new Date(Date.now() - 3.6e6).toISOString());
   if (countError) { console.error("buzón", countError); return fail("No pudimos recibir la nota. Intenta de nuevo en unos minutos."); }
@@ -50,5 +50,41 @@ export async function sendTip(form: FormData): Promise<{ ok: boolean; message: s
   }
   const { error } = await db.from("tips").insert({ ...tip, sender_hash, file_path: upload?.path ?? null, consent_text: CONSENT_TEXT });
   if (error) { console.error("buzón", error); return fail("No pudimos recibir la nota. Intenta de nuevo en unos minutos."); }
+  // El aviso no lleva el contacto: ese dato se consulta en el panel.
+  after(async () => { await emit("nota.recibida", { nombre: tip.name, mensaje: tip.message.slice(0, 500), con_archivo: Boolean(upload), panel: `${SITE_URL}/admin/buzon` }); await deliverEvents(); });
   return done;
+}
+
+export async function joinNewsletter(form: FormData): Promise<{ ok: boolean; message: string }> {
+  const fail = (message: string) => ({ ok: false, message });
+  const done = { ok: true, message: "Revisa tu correo y confirma la suscripción con el enlace que te enviamos." };
+  if (form.get("sitio")) return done;
+  if (!isConfigured || !process.env.SUPABASE_SECRET_KEY) return fail("El boletín todavía no está disponible.");
+  const mail = String(form.get("correo") ?? "").trim().toLowerCase();
+  if (mail.length > 254 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return fail("Escribe un correo válido.");
+  if (form.get("autorizo") !== "on") return fail("Necesitamos tu autorización para enviarte el boletín.");
+  const origin = form.get("origen") === "noticia" ? "noticia" : "portada";
+  const { data, error } = await serviceClient().rpc("subscribe", { mail, origin, consent: NEWSLETTER_CONSENT, sender: await senderHash() });
+  if (error) { console.error("boletín", error); return fail("No pudimos registrar tu correo. Intenta de nuevo en unos minutos."); }
+  if (data === "closed") return fail("El boletín no está recibiendo suscripciones por ahora.");
+  if (data === "limited") return fail("Hay varias suscripciones recientes desde tu conexión. Intenta de nuevo en una hora.");
+  after(deliverEvents);
+  return done;
+}
+
+/** Confirmar y darse de baja exigen un clic: abrir el enlace no basta, porque algunos correos lo abren solos para revisarlo. */
+export async function answerNewsletter(_: { ok?: boolean }, form: FormData): Promise<{ ok?: boolean }> {
+  const tok = String(form.get("t") ?? "");
+  if (!process.env.SUPABASE_SECRET_KEY || !/^[0-9a-f-]{36}$/.test(tok)) return { ok: false };
+  const { data, error } = await serviceClient().rpc(form.get("accion") === "salir" ? "unsubscribe" : "confirm_subscription", { tok });
+  if (error) console.error("boletín", error);
+  after(deliverEvents);
+  return { ok: data === true };
+}
+
+/** Huella de la conexión, para limitar abusos sin guardar la dirección IP. */
+async function senderHash() {
+  const h = await headers();
+  const ip = h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",")[0].trim() ?? "sin-ip";
+  return createHmac("sha256", process.env.SUPABASE_SECRET_KEY!).update(ip).digest("hex");
 }

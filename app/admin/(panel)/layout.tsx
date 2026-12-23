@@ -5,7 +5,7 @@ import { requireStaff, ROLE_NAMES } from "@/lib/auth";
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   const staff = await requireStaff();
-  const links = [["/admin", "Inicio"], ["/admin/noticias", "Noticias"], ...(staff.isEditor ? [["/admin/categorias", "Categorías"], ["/admin/buzon", "Buzón"]] : []), ...(staff.role === "admin" ? [["/admin/usuarios", "Equipo"]] : [])];
+  const links = [["/admin", "Inicio"], ["/admin/noticias", "Noticias"], ...(staff.isEditor ? [["/admin/portada", "Portada"], ["/admin/categorias", "Categorías"], ["/admin/buzon", "Buzón"]] : []), ...(staff.role === "admin" ? [["/admin/pauta", "Pauta"], ["/admin/boletin", "Boletín"], ["/admin/integraciones", "Integraciones"], ["/admin/usuarios", "Equipo"]] : [])];
   return (
     <div className="shell">
       <header className="side">

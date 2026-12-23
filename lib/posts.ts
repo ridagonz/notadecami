@@ -3,7 +3,7 @@ export type Status = "draft" | "review" | "published" | "archived";
 export type PostRow = {
   id: string; title: string; slug: string; dek: string; body_html: string; category_id: string; author_id: string | null; byline: string;
   tags: string[]; cover_path: string | null; cover_alt: string; cover_credit: string; cover_is_ai: boolean; sources: Source[]; correction: string;
-  seo_title: string; seo_description: string; department: string; city: string; is_breaking: boolean; is_featured: boolean; video_url: string; cami_quote: string; demo_scene: string | null;
+  seo_title: string; seo_description: string; department: string; city: string; is_breaking: boolean; is_featured: boolean; video_url: string; cami_quote: string; sponsor: string; demo_scene: string | null;
   status: Status; published_at: string | null; deleted_at: string | null; created_at: string; updated_at: string; edited_at: string;
 };
 export type Category = { id: string; name: string; slug: string; position: number };

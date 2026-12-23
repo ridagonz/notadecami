@@ -177,7 +177,8 @@ test("solo administración elimina la demostración, y las reales se conservan",
   await insert("editor", post("demo", { demo_scene: "andes", status: "published" }));
   const real = await insert("editor", post("real", { status: "published" }));
   for (const who of [anon, as.ana, as.editor]) assert.ok((await who.rpc("delete_demo")).error);
-  assert.equal((await as.admin.rpc("delete_demo")).data, 1);
+  const { count } = await service.from("posts").select("id", { count: "exact", head: true }).not("demo_scene", "is", null);
+  assert.equal((await as.admin.rpc("delete_demo")).data, count);
   assert.equal((await service.from("posts").select("id").eq("id", real.id)).data!.length, 1);
 });
 
@@ -191,4 +192,104 @@ test("la fecha de actualización solo cambia con el contenido", async () => {
   assert.equal(tagged.edited_at, p.edited_at);
   const edited = (await as.editor.from("posts").update({ dek: "Otra entradilla" }).eq("id", p.id).select().single()).data;
   assert.ok(edited.edited_at > p.edited_at);
+});
+
+// ── Fase 4 ──
+const piece = { advertiser: `Marca ${run}`, placement: "superior", link: "https://ejemplo.com/", alt: "Pieza de prueba", image_path: "x/y.png", width: 100, height: 20 };
+const day = (n: number) => new Date(Date.now() + n * 864e5).toISOString();
+
+test("la portada la cambia edición; redacción y público no", async () => {
+  const { data: before } = await service.from("site_settings").select("*").single();
+  for (const who of [anon, as.ana, as.nadie]) {
+    assert.equal((await who.from("site_settings").select("id")).data?.length, 1, "lectura pública");
+    const answer = await who.from("site_settings").update({ home_blocks: [{ id: "x" }] }).eq("id", true).select();
+    assert.ok(answer.error || !answer.data!.length);
+    assert.ok((await who.rpc("set_carousel", { ids: [] })).error, "carrusel");
+  }
+  assert.equal((await as.editor.from("site_settings").update({ home_blocks: [] }).eq("id", true).select("id")).data!.length, 1);
+  assert.ok((await as.editor.from("site_settings").update({ newsletter_active: !before!.newsletter_active }).eq("id", true)).error, "edición no cambia el boletín");
+  await service.from("site_settings").update({ home_blocks: before!.home_blocks }).eq("id", true);
+});
+
+test("el carrusel marca las elegidas y respeta las programadas", async () => {
+  const { data: previous } = await service.from("site_settings").select("carousel").single();
+  const { data: marked } = await service.from("posts").select("id").eq("is_featured", true);
+  const a = await insert("editor", post("car-a", { status: "published" })), b = await insert("editor", post("car-b", { status: "published", is_featured: true }));
+  const later = await insert("editor", post("car-c", { status: "published", is_featured: true, published_at: day(1) }));
+  assert.ifError((await as.editor.rpc("set_carousel", { ids: [a.id] })).error);
+  const { data } = await service.from("posts").select("id, is_featured").in("id", [a.id, b.id, later.id]);
+  assert.deepEqual([a, b, later].map((p) => data!.find((d) => d.id === p.id)!.is_featured), [true, false, true]);
+  await service.from("site_settings").update({ carousel: previous!.carousel }).eq("id", true);
+  if (marked!.length) await service.from("posts").update({ is_featured: true }).in("id", marked!.map((m) => m.id));
+});
+
+test("la pauta solo la maneja administración y el público ve solo la vigente", async () => {
+  for (const who of ["editor", "ana", "nadie"]) assert.ok((await as[who].from("ads").insert({ ...piece, ends_at: day(1) })).error, who);
+  const rows = [{ starts_at: day(-1), ends_at: day(1), active: true }, { starts_at: day(-1), ends_at: day(1), active: false }, { starts_at: day(1), ends_at: day(2), active: true }, { starts_at: day(-3), ends_at: day(-1), active: true }];
+  const { data, error } = await as.admin.from("ads").insert(rows.map((r) => ({ ...piece, ...r }))).select();
+  assert.ifError(error);
+  assert.deepEqual((await anon.from("ads").select("id").eq("advertiser", piece.advertiser)).data!.map((x) => x.id), [data![0].id]);
+  assert.ok((await as.admin.from("ads").insert({ ...piece, link: "javascript:alert(1)", ends_at: day(1) })).error, "enlace");
+  assert.equal((await as.admin.from("ads").delete().eq("advertiser", piece.advertiser).select()).data!.length, 4);
+});
+
+test("redacción no puede declarar ni quitar un patrocinio", async () => {
+  const p = await insert("ana", post("pat", { sponsor: "Marca" }));
+  assert.equal(p.sponsor, "");
+  await as.editor.from("posts").update({ sponsor: "Marca real" }).eq("id", p.id);
+  await as.ana.from("posts").update({ sponsor: "" }).eq("id", p.id);
+  assert.equal((await service.from("posts").select("sponsor").eq("id", p.id).single()).data!.sponsor, "Marca real");
+});
+
+test("claves, avisos y suscripciones no salen del servidor", async () => {
+  for (const [name, who] of Object.entries({ anon, ...as })) {
+    assert.ok((await who.from("integrations").select("*")).error, `${name}: claves`);
+    assert.ok((await who.from("post_announcements").select("*")).error, `${name}: anuncios`);
+    assert.ok((await who.from("events").select("payload")).error, `${name}: contenido de avisos`);
+    assert.ok((await who.from("subscribers").select("token")).error, `${name}: token`);
+    for (const [fn, args] of [["emit_event", { kind: "x", data: {} }], ["claim_events", { total: 1 }], ["subscribe", { mail: "a@b.co", origin: "portada", consent: "x", sender: "x" }], ["confirm_subscription", { tok: crypto.randomUUID() }], ["unsubscribe", { tok: crypto.randomUUID() }]] as const)
+      assert.ok((await who.rpc(fn, args)).error, `${name}: ${fn}`);
+    if (name !== "admin") { const { data } = await who.from("subscribers").select("email"); assert.equal(data?.length ?? 0, 0, `${name}: correos`); }
+  }
+});
+
+test("boletín: doble confirmación, baja, límite y apagado sin canal", async () => {
+  const { data: config } = await service.from("integrations").select("webhook_url, webhook_active, site_url").single();
+  const { data: settings } = await service.from("site_settings").select("newsletter_active").single();
+  const join = (mail: string, sender = `h-${run}`) => service.rpc("subscribe", { mail, origin: "portada", consent: "Autorizo", sender }).then((r) => { assert.ifError(r.error); return r.data; });
+  const row = async (mail: string) => (await service.from("subscribers").select("*").eq("email", mail).maybeSingle()).data;
+  try {
+    await service.from("integrations").update({ webhook_active: false }).eq("id", true);
+    assert.equal((await service.from("site_settings").select("newsletter_active").single()).data!.newsletter_active, false);
+    assert.ok((await as.admin.from("site_settings").update({ newsletter_active: true }).eq("id", true)).error, "sin canal no se activa");
+    assert.equal(await join(`cerrado-${run}@prueba.local`), "closed");
+    await service.from("integrations").update({ webhook_url: "http://127.0.0.1:9/x", webhook_active: true, site_url: "http://127.0.0.1:3000" }).eq("id", true);
+    assert.ifError((await as.admin.from("site_settings").update({ newsletter_active: true }).eq("id", true)).error);
+    const mail = `uno-${run}@prueba.local`;
+    assert.equal(await join(mail.toUpperCase()), "ok");
+    const first = await row(mail);
+    assert.deepEqual([first.status, first.consent_text, first.source], ["pending", "Autorizo", "portada"]);
+    assert.equal(await join(mail), "ok"); // Repetir de inmediato no manda otro correo.
+    const events = async (type: string) => (await service.from("events").select("payload").eq("type", type)).data!.filter((e) => e.payload.correo === mail);
+    assert.equal((await events("boletin.por_confirmar")).length, 1);
+    assert.equal((await service.rpc("confirm_subscription", { tok: crypto.randomUUID() })).data, false);
+    for (let i = 0; i < 2; i++) assert.equal((await service.rpc("confirm_subscription", { tok: first.token })).data, true);
+    assert.equal((await events("boletin.confirmado")).length, 1);
+    assert.equal(await join(mail), "ok");
+    assert.equal((await row(mail)).status, "confirmed", "suscribirse otra vez no deshace la confirmación");
+    assert.equal((await service.rpc("unsubscribe", { tok: first.token })).data, true);
+    assert.equal(await join(mail), "ok");
+    const again = await row(mail);
+    assert.equal(again.status, "pending"); assert.notEqual(again.token, first.token, "el enlace viejo no reactiva");
+    for (let i = 0; i < 4; i++) await join(`n${i}-${run}@prueba.local`);
+    assert.equal(await join(`n9-${run}@prueba.local`), "limited");
+    assert.equal((await as.admin.from("subscribers").delete().eq("email", mail).select("id")).data!.length, 1);
+    await service.from("integrations").update({ webhook_active: false }).eq("id", true);
+    assert.equal((await service.from("site_settings").select("newsletter_active").single()).data!.newsletter_active, false, "se apaga con la conexión");
+  } finally {
+    await service.from("subscribers").delete().like("email", `%${run}%`);
+    await service.from("events").delete().gte("created_at", new Date(Date.now() - 6e4).toISOString());
+    await service.from("integrations").update(config!).eq("id", true);
+    await service.from("site_settings").update(settings!).eq("id", true);
+  }
 });
