@@ -14,7 +14,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const info = page(slug);
   if (info) return { title: info.title, description: info.description, alternates: { canonical: `/${slug}` }, ...(isPending(slug) && { robots: { index: false } }) };
   const category = await getCategory(slug);
-  return category ? { title: category.name, description: `Noticias de ${category.name} en La Nota de Cami.`, alternates: { canonical: `/${slug}` } } : {};
+  if (!category) return {};
+  const empty = !(await getList({ category: slug, size: 1 })).length;
+  return { title: category.name, description: `Noticias de ${category.name} en La Nota de Cami.`, alternates: { canonical: `/${slug}` }, ...(empty && { robots: { index: false } }) };
 }
 
 export default async function Page({ params }: Props) {

@@ -42,7 +42,8 @@ Los permisos viven en la base (`supabase/migrations`), no solo en las pantallas.
 - Cada minuto, `pg_cron` ejecuta `private.tick()` en la base: registra lo recién publicado y, si hay algo que hacer, llama a `/api/tareas`, que renueva la caché y envía los avisos.
 - La compilación lee la base: debe estar disponible y con las migraciones aplicadas antes de desplegar.
 - `/sitemap.xml` se arma con lo publicado. Omite categorías vacías y páginas con textos `[COMPLETAR]`, que además llevan `noindex`.
-- Todo el sitio lleva `noindex` en `app/layout.tsx` hasta que se decida abrirlo a buscadores.
+- El sitio está abierto a buscadores. Llevan `noindex` el panel, las vistas previas, el buscador, el boletín y las categorías sin noticias.
+- `lanotadecami.vercel.app` redirige a `lanotadecami.com` desde `next.config.ts`.
 
 ## Conectar n8n, Braze o HubSpot
 

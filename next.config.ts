@@ -10,6 +10,9 @@ const config: NextConfig = {
   },
   poweredByHeader: false,
   experimental: { serverActions: { bodySizeLimit: "4.4mb" } }, // El formulario del buzón acepta archivos de hasta 4 MB.
+  redirects: async () => [
+    { source: "/:path*", has: [{ type: "host", value: "lanotadecami.vercel.app" }], destination: "https://lanotadecami.com/:path*", permanent: true },
+  ],
   headers: async () => [
     { source: "/:path*", headers: [
       { key: "X-Content-Type-Options", value: "nosniff" },
