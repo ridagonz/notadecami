@@ -104,6 +104,18 @@ export async function getMovedPost(path: string): Promise<Card | null> {
   return row?.posts ?? null;
 }
 
+/** Direcciones de todo lo publicado, de a mil: es el máximo que entrega la base por consulta. */
+export async function getSitemapPosts() {
+  const found: { slug: string; category: string; changed: string }[] = [];
+  for (let from = 0; isConfigured && from < 45_000; from += 1000) {
+    const rows = must(await publicClient().from("posts").select("slug, published_at, edited_at, categories!inner (slug)").eq("status", "published").lte("published_at", new Date().toISOString()).is("deleted_at", null)
+      .order("published_at", { ascending: false }).order("id").range(from, from + 999)) as unknown as { slug: string; published_at: string; edited_at: string | null; categories: { slug: string } }[];
+    for (const p of rows) found.push({ slug: p.slug, category: p.categories.slug, changed: p.edited_at && p.edited_at > p.published_at ? p.edited_at : p.published_at });
+    if (rows.length < 1000) break;
+  }
+  return found;
+}
+
 /** Primero las que comparten etiqueta; se completa con la misma categoría. */
 export async function getRelated(post: FullPost): Promise<Card[]> {
   const [tagged, same] = await Promise.all([

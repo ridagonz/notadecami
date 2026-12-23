@@ -47,6 +47,8 @@ export const PAGES: Record<string, Page> = {
 <h2>Enlaces externos</h2><p>Las notas enlazan sitios de terceros como fuente. Su contenido es responsabilidad de quienes los administran.</p>
 <h2>Ley aplicable</h2><p>Estas condiciones se rigen por las leyes de Colombia.</p>` },
 };
+/** Con textos por completar, la página no va en el sitemap ni en buscadores. */
+export const isPending = (slug: string) => PAGES[slug].html.includes("[COMPLETAR");
 export const FOOTER: [string, [string, string][]][] = [
   ["El medio", [["Quién es Cami", "/quien-es-cami"], ["Equipo editorial", "/equipo-editorial"], ["Política editorial", "/politica-editorial"], ["Política de correcciones", "/politica-de-correcciones"]]],
   ["Participa", [["Envíale una nota a Cami", "/#enviar"], ["Contacto", "/contacto"], ["Pauta con nosotros", "/pauta"]]],

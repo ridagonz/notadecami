@@ -41,7 +41,8 @@ Los permisos viven en la base (`supabase/migrations`), no solo en las pantallas.
 - "Lo más leído" aparece cuando al menos tres noticias tienen lecturas en las últimas 24 horas. Cada visitante suma una vez al día por noticia.
 - Cada minuto, `pg_cron` ejecuta `private.tick()` en la base: registra lo recién publicado y, si hay algo que hacer, llama a `/api/tareas`, que renueva la caché y envía los avisos.
 - La compilación lee la base: debe estar disponible y con las migraciones aplicadas antes de desplegar.
-- El sitio lleva `noindex` en `app/layout.tsx` hasta conectar el dominio.
+- `/sitemap.xml` se arma con lo publicado. Omite categorías vacías y páginas con textos `[COMPLETAR]`, que además llevan `noindex`.
+- Todo el sitio lleva `noindex` en `app/layout.tsx` hasta que se decida abrirlo a buscadores.
 
 ## Conectar n8n, Braze o HubSpot
 

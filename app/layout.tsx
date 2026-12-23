@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: "La Nota de Cami", template: "%s | La Nota de Cami" },
   description: "Noticias de Colombia contadas con rigor y empatía.",
-  robots: { index: false, follow: false }, // Se retira al conectar el dominio.
+  robots: { index: false, follow: false }, // Se retira al abrir el sitio a buscadores.
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 

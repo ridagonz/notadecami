@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { PostList } from "@/components/PostList";
-import { PAGES } from "@/lib/pages";
+import { isPending, PAGES } from "@/lib/pages";
 import { getCategory, getList, getMovedCategory } from "@/lib/public-data";
 
 export const revalidate = 30;
@@ -12,7 +12,7 @@ const page = (slug: string) => (Object.hasOwn(PAGES, slug) ? PAGES[slug] : null)
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { category: slug } = await params;
   const info = page(slug);
-  if (info) return { title: info.title, description: info.description, alternates: { canonical: `/${slug}` } };
+  if (info) return { title: info.title, description: info.description, alternates: { canonical: `/${slug}` }, ...(isPending(slug) && { robots: { index: false } }) };
   const category = await getCategory(slug);
   return category ? { title: category.name, description: `Noticias de ${category.name} en La Nota de Cami.`, alternates: { canonical: `/${slug}` } } : {};
 }
